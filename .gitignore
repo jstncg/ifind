@@ -1,0 +1,9 @@
+mac/build/
+*.json.tmp
+fixtures/out/
+e2e-out/
+.DS_Store
+mac/model/Meaning.ml*
+v/
+__pycache__/
+dist-*/
