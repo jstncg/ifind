@@ -1,0 +1,7 @@
+[
+  {"wait": "window.__test && window.__test.size() > 300 && window.__loadMs > 0", "timeout": 20},
+  {"js": "window.__test.tabs('photos')"},
+  {"wait": "document.querySelectorAll('.photo img').length > 3", "timeout": 8},
+  {"expect": "document.querySelector('#gate').hidden && !document.querySelector('.note.locked') && !document.querySelector('.away') && Object.keys(window.__test.faces()).some((k) => k.startsWith('Maya'))", "name": "macOS 27.3, and Full Disk Access from before the update: texts, names and photos as always", "detail": "document.querySelector('#list').innerText.slice(0, 200) + Object.keys(window.__test.faces()).slice(0, 4).join()"},
+  {"questions": 0, "name": "and nobody asks for anything"}
+]

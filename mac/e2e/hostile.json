@@ -1,0 +1,22 @@
+[
+  {"wait": "window.__test && window.__loadMs > 0 && window.__test.size() > 0", "timeout": 30},
+  {"js": "window.bad = () => document.querySelectorAll('.evil, #list script, #list b b').length + (window.pwned ? 1000 : 0), window.shows = (s = '<b class=evil>') => document.querySelector('#list').textContent.includes(s), 1"},
+  {"sleep": 0.5},
+  {"expect": "bad() === 0 && document.querySelectorAll('.friend').length > 0", "name": "HTML in a name stays text on the start page", "detail": "[bad(), document.querySelectorAll('.friend').length].join()"},
+  {"type": "evilword"}, {"sleep": 0.5},
+  {"expect": "window.__test.rows().length > 0 && shows() && bad() === 0", "name": "HTML in a text stays text", "detail": "[window.__test.rows().length, shows(), bad()].join()"},
+  {"shot": "hostile-texts"},
+  {"type": "evelyn"}, {"sleep": 0.5}, {"js": "document.querySelector('[data-act=people]')?.click(), 1"}, {"sleep": 0.3},
+  {"expect": "document.querySelectorAll('.person, .mate').length > 0 && bad() === 0", "name": "HTML in a name and in the title of a group stays text", "detail": "[document.querySelectorAll('.person, .mate').length, bad()].join()"},
+  {"js": "window.__test.tabs('links'), 1"}, {"sleep": 0.5},
+  {"expect": "document.querySelectorAll('.card').length > 0 && shows() && bad() === 0", "name": "HTML in the title of a page stays text", "detail": "[document.querySelectorAll('.card').length, shows(), bad()].join()"},
+  {"js": "window.__test.tabs('files'), window.__test.add('evilword'), 1"}, {"sleep": 0.5},
+  {"expect": "document.querySelectorAll('.card').length > 0 && shows() && bad() === 0", "name": "HTML in the name and in the text of a document stays text", "detail": "[document.querySelectorAll('.card').length, shows(), bad()].join()"},
+  {"shot": "hostile-files"},
+  {"js": "window.__test.type('from:\"<b class=evil>x\" a'), 1"}, {"sleep": 0.3},
+  {"expect": "document.querySelectorAll('.pill').length === 1 && document.querySelector('.pill').textContent.includes('<b') && bad() === 0", "name": "HTML in a filter stays text", "detail": "document.querySelector('#pills').innerHTML"},
+  {"type": ""}, {"js": "window.__test.setRecent(['<b class=evil>x</b>', JSON.stringify({ text: '<img class=evil src=x onerror=\"window.pwned=1\">', pills: [{ k: 'in', v: 'x', label: '<b class=evil>y</b>' }], tab: 'all' })]), 1"}, {"sleep": 0.5},
+  {"expect": "window.__test.rows().filter(r => r.kind === 'recent').length === 2 && shows() && bad() === 0", "name": "HTML in the last searches stays text", "detail": "[window.__test.rows().length, shows(), bad()].join()"},
+  {"js": "document.querySelector('#list').insertAdjacentHTML('beforeend', '<img class=planted src=x onerror=\"window.pwned=1\"><iframe srcdoc=\"<script>parent.pwned=1</scr' + 'ipt>\"></iframe><a class=planted onclick=\"window.pwned=1\">x</a>'), document.querySelector('a.planted').click(), 1"}, {"sleep": 0.7},
+  {"expect": "!window.pwned && document.querySelectorAll('a.planted').length === 1", "name": "and if the page ever forgot that, its scripts still do not run", "detail": "String(window.pwned)"}
+]

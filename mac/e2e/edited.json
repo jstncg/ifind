@@ -1,0 +1,84 @@
+[
+ {
+  "wait": "window.__test && window.__loadMs > 0",
+  "timeout": 60
+ },
+ {
+  "sql": "INSERT INTO message (guid,text,subject,handle_id,date,is_from_me,associated_message_type,item_type,is_finished,is_read,service) VALUES ('EDIT-1','the picnic begins at zebranoon',NULL,(SELECT ROWID FROM handle WHERE id='+14165550101'),(strftime('%s','now')-978307200+1)*1000000000,0,0,0,1,1,'iMessage'); INSERT INTO chat_message_join VALUES ((SELECT ROWID FROM chat WHERE chat_identifier='+14165550101'), last_insert_rowid(), (strftime('%s','now')-978307200+1)*1000000000); INSERT INTO message (guid,text,subject,handle_id,date,is_from_me,associated_message_type,item_type,is_finished,is_read,service) VALUES ('EDIT-2','zebracake for everybody',NULL,(SELECT ROWID FROM handle WHERE id='+14165550101'),(strftime('%s','now')-978307200+2)*1000000000,0,0,0,1,1,'iMessage'); INSERT INTO chat_message_join VALUES ((SELECT ROWID FROM chat WHERE chat_identifier='+14165550101'), last_insert_rowid(), (strftime('%s','now')-978307200+2)*1000000000); INSERT INTO message (guid,text,subject,handle_id,date,is_from_me,associated_message_type,item_type,is_finished,is_read,service) VALUES ('SUBJECT-1','see the list below','Zebraevening',(SELECT ROWID FROM handle WHERE id='+14165550101'),(strftime('%s','now')-978307200+3)*1000000000,0,0,0,1,1,'SMS'); INSERT INTO chat_message_join VALUES ((SELECT ROWID FROM chat WHERE chat_identifier='+14165550101'), last_insert_rowid(), (strftime('%s','now')-978307200+3)*1000000000);"
+ },
+ {
+  "wait": "!!window.__test.guid('zebracake for everybody')",
+  "timeout": 20
+ },
+ {
+  "expect": "(window.__test.type('zebracake'), window.__test.results().filter((r) => r.kind === 'messages' && r.reasons.includes('typed')).length) === 1 && (window.__test.type('zebranoon'), window.__test.results().filter((r) => r.kind === 'messages' && r.reasons.includes('typed')).length) === 1",
+  "name": "both new texts are there"
+ },
+ {
+  "expect": "(window.__test.type('zebraevening'), window.__test.results().filter((r) => r.kind === 'messages' && r.reasons.includes('typed')).length) === 1",
+  "name": "an old MMS is found by its subject line, as in Messages"
+ },
+ {
+  "sql": "INSERT INTO message (guid,text,handle_id,date,is_from_me,associated_message_type,item_type,is_finished,is_read,service) VALUES ('EDIT-9','zebrafish tonight',(SELECT ROWID FROM handle WHERE id='+14165550101'),(strftime('%s','now')-978307200+1)*1000000000,0,0,0,1,1,'iMessage'); INSERT INTO chat_message_join VALUES ((SELECT ROWID FROM chat WHERE chat_identifier='+14165550101'), last_insert_rowid(), (SELECT date FROM message WHERE ROWID=last_insert_rowid()));"
+ },
+ {
+  "wait": "!!window.__test.guid('zebrafish tonight')",
+  "timeout": 20
+ },
+ {
+  "js": "(window.__test.type('zebrafish'), document.querySelector('#where .spot[data-in]').click(), window.__say = () => JSON.stringify([document.querySelector('.spot.on')?.dataset.in, document.querySelector('.spot.on em')?.textContent ?? '-', window.__test.found('messages').filter(r => r.text.includes('zebrafish')).length]), 1)"
+ },
+ {
+  "sleep": 0.3
+ },
+ {
+  "js": "(window.__before = window.__say(), 1)"
+ },
+ {
+  "sql": "UPDATE message SET text = '👍', attributedBody = NULL, date_edited = date + 1 WHERE guid = 'EDIT-9';"
+ },
+ {
+  "wait": "!window.__test.guid('zebrafish tonight')",
+  "timeout": 30
+ },
+ {
+  "sleep": 0.6
+ },
+ {
+  "expect": "window.__before === '[\"Maya Chen\",\"1\",1]' && window.__say() === '[\"Maya Chen\",\"-\",0]'",
+  "name": "also in a chosen chat an edited text loses its old words, and the row of chats its number",
+  "detail": "window.__before + ' then ' + window.__say()"
+ },
+ {
+  "js": "(window.__test.type(''), 1)"
+ },
+ {
+  "sql": "UPDATE message SET text = NULL, attributedBody = NULL, date_edited = date + 1 WHERE guid = 'EDIT-2'; UPDATE message SET text = 'the picnic begins at zebraquarter', date_edited = date + 1 WHERE guid = 'EDIT-1';"
+ },
+ {
+  "wait": "!!window.__test.guid('the picnic begins at zebraquarter')",
+  "timeout": 30
+ },
+ {
+  "expect": "(window.__test.type('zebraquarter'), window.__test.results().filter((r) => r.kind === 'messages' && r.reasons.includes('typed')).length) === 1 && (window.__test.type('zebranoon'), window.__test.results().filter((r) => r.kind === 'messages' && r.reasons.includes('typed')).length) === 0",
+  "name": "an edited text is found by its new words and no longer by the old ones"
+ },
+ {
+  "expect": "(window.__test.type('zebracake'), window.__test.results().filter((r) => r.kind === 'messages' && r.reasons.includes('typed')).length) === 0",
+  "name": "a text that was unsent is gone"
+ },
+ {
+  "sql": "DELETE FROM message WHERE guid = 'EDIT-1'; DELETE FROM chat_message_join WHERE message_id NOT IN (SELECT ROWID FROM message);"
+ },
+ {
+  "js": "(window.__test.count(), 1)"
+ },
+ {
+  "wait": "!window.__test.guid('the picnic begins at zebraquarter')",
+  "timeout": 20
+ },
+ {
+  "expect": "(window.__test.type('zebraquarter'), window.__test.results().filter((r) => r.kind === 'messages' && r.reasons.includes('typed')).length) === 0 && (window.__test.type('zebraevening'), window.__test.results().filter((r) => r.kind === 'messages' && r.reasons.includes('typed')).length) === 1",
+  "name": "a text that was deleted in Messages is gone after the next count, and the others stay"
+ }
+]

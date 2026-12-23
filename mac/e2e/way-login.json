@@ -1,0 +1,7 @@
+[
+  {"wait": "!document.querySelector('#gate').hidden", "timeout": 10},
+  {"came": true, "name": "started at login, and the access is gone: it asks for its window"},
+  {"allow": true},
+  {"wait": "document.querySelector('#gate').hidden && window.__test.size() > 300 && window.__loadMs > 0", "timeout": 20},
+  {"came": false, "name": "the texts open by themselves, and nobody touched the window: it goes again"}
+]

@@ -1,0 +1,11 @@
+[
+  {"wait": "!document.querySelector('#gate').hidden", "timeout": 10},
+  {"expect": "/^One moment/.test(document.querySelector('#gate').innerText) && ![...document.querySelectorAll('#gate button')].some((b) => b.offsetHeight)", "name": "the Mac has just started and iFind could read the texts before: the page asks for nothing", "detail": "document.querySelector('#gate').innerText"},
+  {"came": false, "name": "started at login, it does not ask for its window: the texts come in a minute"},
+  {"shot": "6-wait"},
+  {"allow": true},
+  {"wait": "document.querySelector('#gate').hidden && window.__test.size() > 300 && window.__loadMs > 0", "timeout": 20},
+  {"expect": "document.querySelector('#gate').hidden && window.__test.size() > 300", "name": "and the texts come by themselves"},
+  {"wait": "!!document.querySelector('.row .who')", "timeout": 8},
+  {"expect": "[...document.querySelectorAll('.row .who')].map((e) => e.textContent).join() === 'wifi password,address' && document.querySelector('#gate').hidden && window.__test.size() > 300", "name": "and so do the last searches, which iFind could not read when it started", "detail": "document.querySelector('#list').innerText"}
+]

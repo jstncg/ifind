@@ -1,0 +1,20 @@
+[
+  {"wait": "window.__test && window.__test.size() > 0", "timeout": 30},
+  {"sleep": 0.5},
+  {"js": "(window.focusSearch(), 1)"},
+  {"sleep": 0.3},
+  {"js": "(window.focusSearch(), 1)"},
+  {"sleep": 0.3},
+  {"expect": "!document.querySelector('#where').hidden && [...document.querySelectorAll('#where .spot')].map(b => b.dataset.in).join() === 'Mom'", "name": "the chat that Messages shows stands on the start page", "detail": "document.querySelector('#where').innerText"},
+  {"js": "(window.__top = document.querySelector('#list').offsetTop, 1)"},
+  {"key": "Meta+f"},
+  {"sleep": 0.3},
+  {"expect": "window.__test.tokens().join() === 'Mom' && window.__test.results().length > 0 && window.__test.results().every(r => r.chat === 'Mom')", "name": "command F searches only there", "detail": "window.__test.tokens().join() + window.__test.summary()"},
+  {"key": "Escape"},
+  {"sleep": 0.3},
+  {"type": "weather"},
+  {"sleep": 0.4},
+  {"expect": "(s => s.length > 1 && s[0].dataset.in === 'Mom')([...document.querySelectorAll('#where .spot')])", "name": "and with a word it stands first among the chats of the results", "detail": "document.querySelector('#where').innerText"},
+  {"expect": "document.querySelector('#list').offsetTop === window.__top", "name": "and the list has not moved", "detail": "document.querySelector('#list').offsetTop + ' ' + window.__top"},
+  {"shot": "open"}
+]

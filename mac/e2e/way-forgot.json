@@ -1,0 +1,5 @@
+[
+  {"wait": "!document.querySelector('#gate').hidden", "timeout": 10},
+  {"expect": "!document.querySelector('#gate [data-way=settings]').hidden && document.querySelector('#gate [data-way=folder]').hidden", "name": "macOS 27.3 forgot the folder that he picked before: the page shows the way that lasts, not the same panel again", "detail": "document.querySelector('#gate').innerText"},
+  {"came": true, "name": "started at login without the access, it asks for its window"}
+]

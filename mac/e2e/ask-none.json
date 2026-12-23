@@ -1,0 +1,31 @@
+[
+ {
+  "wait": "window.__test && window.__test.size() > 0 && window.__loadMs > 0",
+  "timeout": 30
+ },
+ {
+  "expect": "!document.querySelector('.mode, .ask') && document.querySelector('.bar').getBoundingClientRect().top === 10",
+  "name": "no model: no switch, and the field stands where it stood",
+  "detail": "document.querySelector('.bar').getBoundingClientRect().top"
+ },
+ {
+  "beside": true,
+  "sleep": 0.3
+ },
+ {
+  "expect": "document.querySelector('.bar').getBoundingClientRect().top === 62",
+  "name": "and beside Messages too",
+  "detail": "document.querySelector('.bar').getBoundingClientRect().top"
+ },
+ {
+  "key": "Meta+j"
+ },
+ {
+  "type": "wifi password"
+ },
+ {
+  "expect": "window.__test.top().includes('sunflower42') && document.querySelector('#q').placeholder === 'Find in your texts' && window.__errors.length === 0",
+  "name": "and the search works as before",
+  "detail": "window.__test.top() + JSON.stringify(window.__errors)"
+ }
+]

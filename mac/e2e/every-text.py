@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Is every text of the database in what the page gets, with its words, its day and its writer? A made-up library with each shape that a text can have there, in the form of each macOS. This count uses none of iFind's code.
+Usage: python3 mac/e2e/every-text.py iFind.app   (a test build). Ten seconds. Ends with 1 when a text is missing, comes twice, or has other words."""
+import json, os, random, re, shutil, sqlite3, struct, subprocess, sys, tempfile
+APP, HERE, R = sys.argv[1], os.path.dirname(os.path.abspath(__file__)), random.Random(4); bad = 0
+def body(text, how="utf8"):
+    """attributedBody, as macOS writes it: the length stands in one byte, in two or in four. A string that can change names its own class first."""
+    b = text.encode(); n = bytes([len(b)]) if len(b) < 0x80 else b"\x81" + struct.pack("<H", len(b)) if len(b) < 0x10000 else b"\x82" + struct.pack("<I", len(b)); name = b"\x0fNSMutableString\x01\x84\x84\x08NSString" if how == "mutable" else b"\x08NSString"
+    return b"\x04\x0bstreamtyped\x81\xe8\x03\x84\x01@\x84\x84\x84\x12NSAttributedString\x00\x84\x84\x08NSObject\x00\x85\x92\x84\x84\x84" + name + b"\x01\x94\x84\x01+" + n + b + b"\x86\x84\x02iI\x01"
+WORDS = "river lemon ticket orange window market candle bridge silver garden monday coffee train apple winter paper stone music letter ocean".split()
+def line(k): return " ".join(R.choice(WORDS) for _ in range(k))
+SHAPES = {  # name: (columns, is it a text that one can find?)
+    "a text": lambda t: (dict(text=t), t), "only in attributedBody": lambda t: (dict(attributedBody=body(t)), t), "an empty text beside attributedBody": lambda t: (dict(text="", attributedBody=body(t)), t),
+    "a mutable string in it": lambda t: (dict(attributedBody=body(t, "mutable")), t), "200 letters in it": lambda t: (dict(attributedBody=body(t + " x" * 100)), t + " x" * 100), "70,000 letters in it": lambda t: (dict(attributedBody=body(t + " x" * 35000)), t + " x" * 35000),
+    "accents and emoji": lambda t: (dict(attributedBody=body(f"{t} caf\u00e9 \u4f60\u597d \U0001f468\u200d\U0001f469\u200d\U0001f467")), f"{t} caf\u00e9 \u4f60\u597d \U0001f468\u200d\U0001f469\u200d\U0001f467"), "several lines": lambda t: (dict(text=f"{t}\n\nsecond\tline"), f"{t}\n\nsecond\tline"),
+    "quotes and backslashes": lambda t: (dict(text=f'{t} "a" \\n </script> \x07 \u2028 end'), f'{t} "a" \\n </script> \x07 \u2028 end'), "spaces around it": lambda t: (dict(text=f"  {t}\u00a0\n"), t),
+    "an SMS": lambda t: (dict(text=t, service="SMS"), t), "RCS": lambda t: (dict(text=t, service="RCS", is_from_me=1), t), "no service": lambda t: (dict(text=t, service=None), t), "an MMS with a subject": lambda t: (dict(text=t, subject="The Title", service="SMS"), f"The Title\n{t}"), "only a subject": lambda t: (dict(subject=t), t),
+    "a reply": lambda t: (dict(text=t, thread_originator_guid="X-1"), t), "edited": lambda t: (dict(attributedBody=body(t), date_edited=5), t), "unsent": lambda t: (dict(date_edited=5), None), "an effect": lambda t: (dict(text=t, expressive_send_style_id="com.apple.MobileSMS.expressivesend.impact"), t),
+    "a day in seconds": lambda t: (dict(text=t, date=3e8), t), "no day": lambda t: (dict(text=t, date=0), t), "from tomorrow": lambda t: (dict(text=t, date=1.4e18), t), "nobody wrote it": lambda t: (dict(text=t, handle_id=0), t), "a writer who is gone": lambda t: (dict(text=t, handle_id=999999), t),
+    "a reaction": lambda t: (dict(text=t, associated_message_type=2001), None), "a sticker on it": lambda t: (dict(text=t, associated_message_type=1000), None), "somebody left the group": lambda t: (dict(text=t, item_type=1), None), "empty": lambda t: (dict(text=""), None), "only spaces": lambda t: (dict(text=" \n "), None),
+    "without a chat": lambda t: (dict(text=t, _chat=None), None), "in two chats": lambda t: (dict(text=t, _chat=2), t), "a photo": lambda t: (dict(text="\ufffc", cache_has_attachments=1, _file="image/jpeg"), ""), "a photo with words": lambda t: (dict(text=f"\ufffc{t}", cache_has_attachments=1, _file="image/jpeg"), t),
+}
+# What stands in the table "message" of each macOS beside the columns that iFind reads: only their names matter, because the query must run on all of them.
+OLD = "replace service_center country version type account account_guid error date_read date_delivered is_delivered is_finished is_emote is_empty is_delayed is_auto_reply is_prepared is_read is_system_message is_sent has_dd_results is_spam cache_roomnames other_handle group_title group_action_type share_status share_direction is_expirable expire_state message_action_type message_source associated_message_guid associated_message_range_location associated_message_range_length time_expressive_send_played message_summary_info ck_sync_state ck_record_id ck_record_change_tag destination_caller_id sr_ck_sync_state is_corrupt reply_to_guid sort_id is_spam2 has_unseen_mention thread_originator_part syndication_ranges was_downgraded synced_syndication_ranges"
+NEW = {"macOS 12, without edited texts": "", "macOS 14": " date_retracted date_edited was_detonated part_count is_stewie is_kt_verified is_sos is_critical bia_reference_id fallback_hash", "macOS 15": " date_retracted date_edited was_detonated part_count is_stewie is_kt_verified is_sos is_critical bia_reference_id fallback_hash associated_message_emoji is_pending_satellite_send needs_relay schedule_type schedule_state sent_or_received_off_grid", "macOS 26 and 27": " date_retracted date_edited was_detonated part_count is_stewie is_kt_verified is_sos is_critical bia_reference_id fallback_hash associated_message_emoji is_pending_satellite_send needs_relay schedule_type schedule_state sent_or_received_off_grid is_time_sensitive ck_chat_id is_filtered"}
+READ = "guid TEXT UNIQUE NOT NULL, text TEXT, handle_id INTEGER DEFAULT 0, subject TEXT, attributedBody BLOB, service TEXT, date INTEGER, is_from_me INTEGER DEFAULT 0, cache_has_attachments INTEGER DEFAULT 0, is_audio_message INTEGER DEFAULT 0, item_type INTEGER DEFAULT 0, associated_message_type INTEGER DEFAULT 0, balloon_bundle_id TEXT, expressive_send_style_id TEXT, payload_data BLOB, thread_originator_guid TEXT"
+for macos, more in NEW.items():
+    tmp = tempfile.mkdtemp(prefix="every-text-"); subprocess.run(["python3", f"{HERE}/../../fixtures/make_fixture.py", tmp, "--filler", "20"], check=True, capture_output=True); db = sqlite3.connect(f"{tmp}/chat.db")
+    db.executescript("DELETE FROM message; DELETE FROM chat_message_join; DELETE FROM message_attachment_join; DELETE FROM attachment;" + "".join(f"DROP INDEX IF EXISTS {n};" for n, in db.execute("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'message' AND sql IS NOT NULL")) + f"DROP TABLE message; CREATE TABLE message (ROWID INTEGER PRIMARY KEY AUTOINCREMENT, {READ}, {', '.join((OLD + more).split())});")
+    chats = [c for c, in db.execute("SELECT ROWID FROM chat")]; hands = [h for h, in db.execute("SELECT ROWID FROM handle")]; want, shape = {}, {}
+    for i in range(12000):  # more than two portions of the reader, and in the middle many rows in a row that belong to no chat
+        name = "without a chat" if 5000 < i < 6200 else R.choice(["a text"] * 60 + list(SHAPES)) if i > 400 else list(SHAPES)[i % len(SHAPES)]
+        cols, says = SHAPES[name](f"{line(R.randrange(2, 9))} n{i}"); guid = f"T-{i}"; cols = {k: v for k, v in cols.items() if k != "date_edited" or more}
+        if name == "unsent" and not more: continue
+        chat, file = cols.pop("_chat", 1), cols.pop("_file", None); row = {"guid": guid, "handle_id": R.choice(hands), "date": int(7e17 + i * 1e13), "service": "iMessage", "is_from_me": R.randrange(2), **cols}; row["date"] = int(row["date"])
+        mid = db.execute(f"INSERT INTO message ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})", list(row.values())).lastrowid
+        for c in R.sample(chats, chat or 0): db.execute("INSERT INTO chat_message_join VALUES (?, ?, ?)", (c, mid, row["date"]))
+        if file: a = db.execute("INSERT INTO attachment (guid, filename, mime_type, transfer_name, total_bytes) VALUES (?, ?, ?, ?, 9)", (f"A-{i}", f"{tmp}/none-{i}.jpg", file, f"IMG_{i}.jpg")).lastrowid; db.execute("INSERT INTO message_attachment_join VALUES (?, ?)", (mid, a))
+        shape[guid] = name
+        if says is not None: want[guid] = says
+    db.commit(); db.close(); env = {**os.environ, "IFIND_CHAT_DB": f"{tmp}/chat.db", "IFIND_ADDRESSBOOK": f"{tmp}/AddressBook"}
+    run = subprocess.run([f"{APP}/Contents/MacOS/iFind", "--stats", "--out", f"{tmp}/texts.json"], env=env, capture_output=True, text=True, timeout=120); got = {}; twice = 0
+    for r in json.load(open(f"{tmp}/texts.json", encoding="utf-8")): twice += r["guid"] in got and shape[r["guid"]] != "in two chats"; got[r["guid"]] = r["text"]
+    flat = lambda s: re.sub(r"[\x00-\x1f]", " ", s)
+    off = [(shape[g], "is missing") for g in want if g not in got] + [(shape[g], "should not be there") for g in got if g not in want] + [(shape[g], f"has other words: {got[g][:60]!r}") for g in got if g in want and flat(got[g]) != flat(want[g])] + [("a text", "comes twice")] * twice; bad += len(off)
+    print(f"{'FAIL' if off else 'PASS'}  {macos}: {len(want):,} of {len(shape):,} rows are texts, the page gets {len(got):,}" + "".join(f"\n      {n} times \"{s}\" {w}" for (s, w), n in {k: off.count(k) for k in off}.items())); shutil.rmtree(tmp)
+sys.exit(1 if bad else 0)

@@ -1,0 +1,9 @@
+[
+  {"wait": "window.__loadMs > 0", "timeout": 180},
+  {"expect": "window.__test.size() > 290000", "name": "loads 300k texts", "detail": "JSON.stringify({texts: window.__test.size(), loadMs: window.__loadMs, heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : null})"},
+  {"expect": "(() => { const t = performance.now(); window.__test.type(''); window.__test.key('Meta+4'); window.__ms = performance.now() - t; return window.__ms < 500; })()", "name": "the Photos list opens under 500 ms", "detail": "Math.round(window.__ms)"},
+  {"expect": "window.__test.timeQueries(['wifi password','resturant','with:Maya has:link','dinner friday','photo','p','pdf','maya','links from maya','from:me','flight last month']).every(([, ms]) => ms < 400)", "name": "every query under 400 ms at 300k", "detail": "JSON.stringify(window.__test.timeQueries(['wifi password','resturant','with:Maya has:link','dinner friday','photo','p','pdf','maya','links from maya','from:me','flight last month']))"},
+  {"type": "wifi password"},
+  {"expect": "window.__test.top().includes('sunflower42')", "name": "right answer still first at 300k"},
+  {"shot": "perf-300k"}
+]

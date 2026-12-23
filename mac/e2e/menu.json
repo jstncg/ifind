@@ -1,0 +1,18 @@
+[
+  {"wait": "window.__test && window.__loadMs > 0", "timeout": 30},
+  {"menu": ""},
+  {"expect": "window.__menu[0] === 'Update to 0.7 Now' && window.__menu.filter((t) => /^(✓ )?Update Automatically$/.test(t)).length === 1", "name": "the menu of the icon has the new version that waits, and the switch", "detail": "window.__menu.join()"},
+  {"js": "window.__was = window.__menu.includes('✓ Update Automatically')"},
+  {"menu": "Update Automatically"},
+  {"expect": "window.__menu.includes('✓ Update Automatically') === !window.__was", "name": "a click turns it to the other side", "detail": "window.__menu.join()"},
+  {"menu": "Update Automatically"},
+  {"expect": "window.__menu.includes('✓ Update Automatically') === window.__was", "name": "and a second one back", "detail": "window.__menu.join()"},
+  {"expect": "window.__empty === true", "name": "with nothing on the panel, iFind may go for a new version by itself", "detail": "String(window.__empty)"},
+  {"js": "window.__askTest.set(true)"},
+  {"menu": ""},
+  {"expect": "window.__empty === true", "name": "also when the switch stands on Ask and nobody asked anything", "detail": "String(window.__empty)"},
+  {"js": "window.__askTest.set(false)"},
+  {"type": "wifi password"},
+  {"menu": ""},
+  {"expect": "window.__empty === false", "name": "but not with a word in the field: that would be lost", "detail": "String(window.__empty)"}
+]

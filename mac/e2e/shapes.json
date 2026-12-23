@@ -1,0 +1,20 @@
+[
+  {"wait": "window.__test && window.__loadMs > 0", "timeout": 60},
+  {"width": 320, "height": 720},
+  {"js": "document.querySelector('[data-tab=photos]').click()"},
+  {"wait": "document.querySelectorAll('.film').length === document.querySelectorAll('.film[data-length]').length && !document.querySelector('img.new')", "timeout": 10},
+  {"expect": "getComputedStyle(document.querySelector('.grid')).gridTemplateColumns.split(' ').length === 3", "name": "three photos in a row, as in the search of Messages", "detail": "getComputedStyle(document.querySelector('.grid')).gridTemplateColumns"},
+  {"expect": "[...document.querySelectorAll('.film')].every((f) => /^[0-9]+:[0-9][0-9]$/.test(f.dataset.length)) && !document.querySelector('.photo:not(.film)[data-length]')", "name": "a film shows how long it is, and a photo shows nothing", "detail": "[...document.querySelectorAll('.film')].map((f) => f.dataset.length).join()"},
+  {"js": "(window.__card = (file) => document.querySelector(`[data-i=\"${window.__test.rows().findIndex((r) => r.file === file)}\"]`), window.__size = (file) => ((i) => `${i.naturalWidth}x${i.naturalHeight}`)(window.__card(file).querySelector('img')))"},
+  {"expect": "['IMG_4001.HEIC', 'panorama.png', 'whole chat.png'].map(window.__size).join() === '240x240,200x200,200x200'", "name": "of a very wide or a very tall picture the middle is sharp", "detail": "['IMG_4001.HEIC', 'panorama.png', 'whole chat.png'].map(window.__size).join()"},
+  {"js": "document.querySelector('#list').scrollTop = 1e6"},
+  {"wait": "document.querySelectorAll('.grid > .kind').length > 5", "timeout": 6},
+  {"expect": "((all) => all.length > 5 && all.every((h) => { const t = new Date(window.__test.times()[h.nextElementSibling.dataset.i]), now = new Date(); return h.textContent === t.toLocaleString('en-US', t.getFullYear() === now.getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' }) && !(t.getMonth() === now.getMonth() && t.getFullYear() === now.getFullYear()); }))([...document.querySelectorAll('.grid > .kind')])", "name": "each month has its name above it, and the one that runs has none", "detail": "[...document.querySelectorAll('.grid > .kind')].map((h) => h.textContent).join()"},
+  {"js": "document.querySelector('#list').scrollTop = 0"}, {"sleep": 0.3},
+  {"js": "window.__test.key('ArrowDown')"}, {"js": "window.__test.key('ArrowDown')"}, {"js": "window.__test.key('ArrowRight')"},
+  {"expect": "document.querySelector('.card.sel').dataset.i === '4'", "name": "the arrows go down one row of three, and to the next photo", "detail": "document.querySelector('.card.sel')?.dataset.i"},
+  {"js": "document.querySelector('[data-tab=files]').click()"}, {"wait": "!!window.__card('Budget 2027.xlsx')"},
+  {"expect": "((c) => c.querySelector('b').textContent === 'Budget 2027' && /· 1 KB$/.test(c.lastElementChild.textContent) && !/ 20[0-9][0-9]/.test(c.lastElementChild.textContent) && /^Budget 2027.xlsx\\nSam, /.test(c.title))(window.__card('Budget 2027.xlsx'))", "name": "a document says its day as a text does, and its size; the whole name shows under the pointer", "detail": "window.__card('Budget 2027.xlsx').lastElementChild.textContent + ' / ' + window.__card('Budget 2027.xlsx').title"},
+  {"js": "window.__test.type('first train')"}, {"js": "document.querySelector('[data-tab=links]').click()"}, {"wait": "/first train/.test(document.querySelector('.card b')?.textContent ?? '')"},
+  {"expect": "/first train/.test(document.querySelector('.card b').textContent) && document.querySelectorAll('.card b mark').length > 0", "name": "the found word stands in the title of a link, also when the title is long", "detail": "document.querySelector('.card b')?.textContent"}
+]
