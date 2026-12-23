@@ -1,0 +1,95 @@
+name: Build
+# Builds iFind from this source on a clean Mac at GitHub and runs every check. It needs no key and no password of mine.
+# For a version (a tag such as v0.3) it puts this app beside the one that I signed, and GitHub signs a statement that it was made from this very commit.
+# So you can compare the two without Xcode: scripts/same.sh iFind.app the-one-from-GitHub/iFind.app. To check the statement:
+# gh attestation verify iFind-built-by-GitHub.zip -R jstncg/ifind
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }} # only to download the model from this repository
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - name: Make it afternoon
+        run: | # the made-up chats speak of today and yesterday, and this Mac lives in UTC
+          h=$(( (15 - 10#$(date -u +%H) + 36) % 24 - 12 )); zone="Etc/GMT$([ $h -ge 0 ] && echo "-$h" || echo "+${h#-}")"
+          sudo ln -sf "/var/db/timezone/zoneinfo/$zone" /etc/localtime; date
+      - name: Build the app
+        run: IFIND_UPDATES=1 bash mac/build.sh && bash mac/build.sh --tests # as I build the download, so that the two can be compared
+      - name: No way to the internet
+        run: bash mac/e2e/no-network.sh mac/build/iFind.app mac/build/tests/iFind.app
+      - name: No other program gets at the messages through it
+        run: bash mac/e2e/doors.sh mac/build/iFind.app
+      - name: What it keeps, and that nothing lies anywhere else
+        run: bash mac/e2e/keeps.sh mac/build/iFind.app mac/build/tests/iFind.app
+      - name: Can this Mac draw?
+        run: |
+          sysctl -n hw.model hw.ncpu vm.loadavg; sw_vers
+          swiftc -O mac/e2e/can-draw.swift -o can-draw && ./can-draw | tee can-draw.txt
+      - name: All other checks, on made-up chats
+        env:
+          IFIND_PATIENCE: 5 # some of these Macs are twice as slow as others: a wait in a check may take five times as long here. It ends as soon as what it waits for is there
+        run: |
+          AT_ONCE=6 bash mac/e2e/run.sh e2e-out/check mac/build/tests/iFind.app || true
+          python3 - <<'PY'
+          import glob, json, re, sys
+          # This Mac is a virtual one. There macOS cannot read the text in a photo, and does not end a page that hangs, so these five fail here and pass on a real Mac.
+          known = {("media", "a photo is found by the text in it"), ("media", "seat: the boarding pass and the ticket, a photo does not hide a document"), ("icloud", "a photo that iFind read once is searched, also when it is back in iCloud only"), ("icloud", "no page errors"), ("awake", "it hangs, and macOS ends it: the page comes back by itself, with all its texts")}
+          reports = {f.split("/")[-2]: json.load(open(f)) for f in glob.glob("e2e-out/check/*/report.json")}
+          # It also shares its cores with others, so how many milliseconds something takes says nothing here. A real Mac measures that before each change.
+          bad = [(part, r["name"]) for part, report in reports.items() for r in report["results"] if not r["ok"] and (part, r["name"]) not in known and not re.search(r"\d ms$", r["name"])]
+          # On some of them no page can read back a picture and each window stays empty, whatever app it is: the step before has tried it. There these say nothing about iFind.
+          faces = ("a photo stored in the contact card", "a photo stored in a file beside Contacts", "a card with only the full-size photo", "no card photo: the photo they share in Messages, clear parts on gray",
+                   "the card photo wins over the shared one", "a group shows the photo set for it", "a number saved without its country code (070-...) gets its name and photo",
+                   "two people with one name stay two chats, and only one has the photo", "one person in two accounts is one chat, with the photo from either")
+          drawn = {(part, name) for part in ("people", "way-names") for name in faces} | {("awake", name) for name in ("the page goes on while nobody sees the window", "and the window shows them", "and the window is not empty")}
+          blind = [x for x in bad if x in drawn] if "can draw: no" in open("can-draw.txt").read() else [] # only when it says so: a probe that broke excuses nothing
+          bad = [x for x in bad if x not in blind]
+          if blind: print("not counted, this Mac cannot draw:", len(blind), "checks:", blind)
+          lost = set(re.findall(r"^(?:\w+=\S+ )*part ([\w-]+)", open("mac/e2e/run.sh").read(), re.M)) ^ set(reports) # a part that crashed leaves no report
+          said = [line.strip() for f in ("process", "sender", "ask-guards") for line in open(f"e2e-out/check/{f}.txt") if line.startswith("FAIL")] # these three write no report
+          print(sum(r["passed"] for r in reports.values()), "checks passed in", len(reports), "parts;", "failed:", bad + said or "none", "; without a report:", lost or "none")
+          sys.exit(bool(bad or lost or said))
+          PY
+      - name: Pack it
+        run: ditto -c -k --keepParent mac/build/iFind.app iFind.zip && shasum -a 256 iFind.zip | tee iFind.zip.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: iFind
+          path: iFind.zip*
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checks
+          path: e2e-out
+          if-no-files-found: ignore
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: iFind
+      - run: mv iFind.zip iFind-built-by-GitHub.zip
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: iFind-built-by-GitHub.zip
+      - run: gh release upload "$GITHUB_REF_NAME" iFind-built-by-GitHub.zip -R "$GITHUB_REPOSITORY" --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
