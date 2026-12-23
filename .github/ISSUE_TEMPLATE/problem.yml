@@ -1,0 +1,20 @@
+name: Something is wrong
+description: A text that is not found, a wrong place, a crash
+body:
+  - type: markdown
+    attributes:
+      value: "**Everybody can read this page.** Please leave out real names, numbers and texts, also in pictures. \"A friend's first name and two words of the text\" is enough."
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened?
+      placeholder: I typed ..., I expected ..., and I saw ...
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Which macOS, and which iFind?
+      placeholder: "macOS 27.2.1, iFind 0.6 (click iFind in Applications and press ⌘I)"
+    validations:
+      required: true
