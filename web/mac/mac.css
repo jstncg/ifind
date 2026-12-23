@@ -1,0 +1,332 @@
+/* Colors come from the system: mac/Look.swift sets the --variables, and sets them again when a setting changes. */
+* { box-sizing: border-box; }
+/* Two times for all that moves. fast: something comes, goes or was pressed. move: something changes its place. What is typed and what is chosen changes at once. mac.js has the same two. */
+:root { --fast: .12s; --move: .22s; --glide: cubic-bezier(.2, .8, .2, 1); }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { display: flex; flex-direction: column; overflow: hidden; background: var(--side); color: var(--name); font: 13px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; -webkit-user-select: none; cursor: default; }
+.inactive body { background: var(--side-away); }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input:focus-visible { outline: 0; }
+
+/* The Messages search field: 36 high, fully round. */
+.bar { position: relative; flex: none; display: flex; align-items: center; gap: 5px; height: 36px; margin: 10px var(--field-inset); padding: 0 13px; border-radius: 18px; background: var(--field); box-shadow: var(--field-shine); }
+.bar::after { content: ""; position: absolute; inset: -1px; border: 1px solid var(--field-rim); border-radius: 19px; pointer-events: none;
+  -webkit-mask: linear-gradient(90deg, #000 1px, rgba(0,0,0,.45) 3px, transparent 9px calc(100% - 9px), rgba(0,0,0,.45) calc(100% - 3px), #000 calc(100% - 1px)); }
+.inactive .bar { background: var(--field-away); }
+.beside .bar { margin-top: 62px; } /* on one line with the field of Messages: 62 below the top of its window, 36 high and 8 from the side, measured on macOS 27 */
+.magnifier { flex: none; width: 16px; height: 18px; background: var(--glyph); -webkit-mask: var(--magnifier); }
+.field { flex: 1; display: flex; align-items: center; gap: 5px; min-width: 0; }
+.field input { flex: 1; min-width: 60px; border: 0; outline: 0; padding: 0; background: transparent; color: var(--text); font-weight: 500; caret-color: var(--accent); text-overflow: ellipsis; }
+.field input::placeholder { color: var(--placeholder); font-weight: 500; opacity: 1; }
+#pills { display: contents; }
+.pill { flex: none; max-width: 130px; padding: 2px 8px; border-radius: 9px; background: color-mix(in srgb, var(--accent) 22%, transparent); color: light-dark(#0060c9, #7cbcff); font-size: 12px; font-weight: 500; line-height: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clear { flex: none; width: 16px; height: 16px; background: var(--glyph); -webkit-mask: var(--clear); } /* as gray as the magnifier: so AppKit draws both on macOS 27.2 */
+.keys { flex: none; font-size: 12px; color: var(--placeholder); letter-spacing: .5px; }
+.bar:has(input:not(:placeholder-shown)) .keys { display: none; } /* with the first letter, and not a moment later with the search */
+
+/* The filters: always there, one line. mac.js picks what fits: icons with names, names, or icons. */
+.chips { position: relative; flex: none; display: flex; gap: 1px; height: 31px; padding: 0 var(--field-inset) 7px; overflow: hidden; }
+.chip { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 4px; height: 24px; padding: 0 5px; border-radius: 12px; font-size: 11px; font-weight: 500; white-space: nowrap; color: color-mix(in srgb, var(--name) 62%, transparent); }
+@media (prefers-contrast: more) { .chip { color: var(--name); } }
+.chip.over { background: var(--raised); }
+.chip { position: relative; z-index: 1; } /* the names stand above the blue while it slides */
+.chip.on { z-index: 0; color: #fff; }
+.chip.on::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 12px; background: var(--accent); }
+.inactive .chip.on { color: var(--name); }
+.inactive .chip.on::before { background: var(--chosen); }
+.chip i { flex: none; width: 18px; height: 16px; background: currentColor; }
+.chips[data-show=names] i, .chips[data-show=icons] span { display: none; }
+.chips:empty { display: none; } /* a Mac without any link, photo, document and place */
+/* The chats that have what was typed. A click keeps only this one. As high as a filter with its room, so the list moves by one line. */
+.where { flex: none; display: flex; gap: 6px; height: 35px; padding: 0 14px 9px var(--field-inset); overflow: auto hidden; scroll-padding: 0 20px 0 var(--field-inset); scroll-behavior: smooth; scroll-snap-type: x proximity; scrollbar-width: none;
+  -webkit-mask: linear-gradient(90deg, #000 calc(100% - 14px), transparent); } /* what goes on behind the edge fades out there */
+.where::-webkit-scrollbar { display: none; }
+.where[hidden] { display: none; }
+.spot { flex: none; display: flex; align-items: center; gap: 4px; height: 26px; max-width: var(--most, 170px); padding: 0 8px 0 3px; border-radius: 13px; background: var(--raised); color: var(--name); font-size: 11px; font-weight: 500; white-space: nowrap; }
+.spot { scroll-snap-align: start; } /* the row comes to rest at a whole one */
+.spot span { overflow: hidden; text-overflow: ellipsis; }
+.spot:is(.time, .number, .first) { max-width: 170px; }
+.spot:is(.asks, .time, .number) { padding-left: 8px; } /* a time has no face, and that of a number is empty */
+.spot.asks { max-width: 68%; } /* a sentence needs its words, and the first chat still stands beside it */
+.asks kbd { flex: none; margin-left: 2px; font: inherit; color: var(--dim); }
+.spot em { font-style: normal; font-weight: 400; color: var(--dim); }
+.spot.on em { color: rgba(255, 255, 255, .85); }
+.spot .avatar { flex: none; font-size: 20px; }
+.spot.on { background: var(--accent); color: #fff; }
+.spot.over:not(.on) { background: color-mix(in srgb, var(--name) 9%, var(--raised)); color: var(--strong); }
+.inactive .spot.on { background: var(--chosen); color: var(--name); }
+.i-links { -webkit-mask: var(--i-links); } .i-photos { -webkit-mask: var(--i-photos); } .i-files { -webkit-mask: var(--i-files); } .i-places { -webkit-mask: var(--i-places); }
+
+.list { flex: 1; min-height: 0; overflow: hidden auto; padding: 0 var(--field-inset) 12px; }
+/* With a mouse macOS shows scroll bars all the time, and they take 15 points: each list that got longer than the window pushed its texts aside. There (mac.js sets .bars) a narrow bar stands in the right margin, and nothing moves. */
+.bars :is(.list, .ask) { padding-right: 0; overflow-y: scroll; } /* also in a short list, or its texts stand 9 points further left */
+.bars :is(.list, .ask)::-webkit-scrollbar { width: var(--field-inset); }
+.bars :is(.list, .ask)::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 4px; background: var(--glyph) padding-box; }
+/* Its upper edge is soft as soon as something lies above it: 14 points, over the first 14 of the way. */
+@property --edge { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@supports (animation-timeline: scroll()) {
+  .list { -webkit-mask: linear-gradient(transparent, #000 var(--edge)); animation: edge linear both; animation-timeline: scroll(self); animation-range: 0px 14px; }
+  @keyframes edge { to { --edge: 14px; } }
+}
+
+/* Nothing typed: the people one writes with most, and the last searches. */
+/* One of the four people: under the pointer the photo says that a click searches. */
+.friend span { color: var(--text); }
+.friend .avatar::before, .friend .avatar::after { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: 50%; background: rgba(0, 0, 0, .45); opacity: 0; }
+.friend .avatar::after { background: #fff; -webkit-mask: var(--magnifier); }
+.friend.over .avatar::before, .friend.over .avatar::after { opacity: 1; }
+.head { display: flex; justify-content: space-between; padding: 6px 4px; font-weight: 600; }
+.head button { font-weight: 400; color: var(--accent); opacity: 0; }
+.head.over button, .head button:focus-visible { opacity: 1; }
+
+/* A search from before. */
+.row { display: grid; grid-template-columns: 16px minmax(0, 1fr) 24px; align-items: center; column-gap: 9px; margin: 0 -2px; padding: 6px 4px 6px 6px; border-radius: 10px; scroll-margin: 6px 0; }
+.row .who { line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.glyph { width: 16px; height: 16px; background: var(--glyph); -webkit-mask: var(--magnifier); }
+/* Its x: quiet, and only on the row under the pointer or the chosen one. */
+.drop { width: 24px; height: 24px; margin: -4px 0; border-radius: 12px; background: currentColor; opacity: 0;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23000' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='m8 8 8 8m0-8-8 8'/%3E%3C/svg%3E"); }
+.row.over .drop, .row.sel .drop { opacity: .5; }
+.row .drop.over { opacity: 1; }
+.row { transition: opacity var(--fast); }
+.row.gone { opacity: 0; pointer-events: none; }
+mark { background: none; color: var(--name); }
+
+/* Someone's picture: their photo, or their initials on the colors Contacts gives. Sizes are shares of the circle (1em). */
+.avatar { position: relative; width: 1em; height: 1em; font-size: 40px; }
+.avatar i { --d: 1; position: absolute; left: 0; top: 0; width: calc(var(--d) * 100%); height: calc(var(--d) * 100%); display: grid; place-items: center; border-radius: 50%;
+  padding-top: .0533em; font: 600 calc(var(--d) * .469em)/1 ui-rounded, -apple-system, sans-serif; color: #fff;
+  background: linear-gradient(var(--face-top), var(--face-bottom)) center / cover; }
+.avatar i.one { font-size: calc(var(--d) * .52em); }
+.avatar i.nobody { background-image: var(--face-nobody), linear-gradient(var(--face-top), var(--face-bottom)); }
+.avatar i.wait { background: var(--face-group); }
+.avatar i.company { border-radius: 20%; background-image: var(--face-company); }
+.avatar.group { border-radius: 50%; background: var(--face-group); }
+.group i:nth-child(1) { --d: .4625; left: 12.5%; top: 12.5%; }
+.group i:nth-child(2) { --d: .35; left: 56.875%; top: 41.25%; }
+.group i:nth-child(3) { --d: .28125; left: 29.375%; top: 62.5%; }
+.group i:nth-child(4) { --d: .2125; left: 61.875%; top: 16.25%; }
+.group.n2 i:nth-child(1) { --d: .5375; left: 11.25%; top: 11.25%; }
+.group.n2 i:nth-child(2) { --d: .3; left: 55%; top: 55%; }
+
+/* Links, photos, documents and places: the cards of the Messages search, measured in its own cells on macOS 27.2.1. */
+.kind { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 4px 10px; }
+.kind b { font-weight: 600; }
+.kind b, .head, .line b { color: var(--strong); }
+.kind button { color: var(--accent); }
+/* As there, three photos or documents stand in a row and two links or places, in a window of any width. */
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; padding: 0 4px 8px; }
+.grid:is(.photos, .files) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid.photos { gap: 10px; }
+.grid:first-child { padding-top: 4px; } .grid.files:first-child { padding-top: 6px; } /* room for the ring of the first card */
+@media (max-width: 290px) { .grid.files { grid-template-columns: repeat(2, minmax(0, 1fr)); } } /* a name needs some letters in a line */
+.grid > .kind { grid-column: 1 / -1; padding: 10px 0 0; } /* the name of a month, or "Similar" */
+.grid > .kind:first-child { padding-top: 4px; }
+.list > .grid > .card:not(.doc) { content-visibility: auto; } /* a list of 5,000 photos draws only those that one sees. Their sizes come from the width, so nothing moves */
+.card { position: relative; display: flex; flex-direction: column; min-width: 0; aspect-ratio: 1 / .85; border-radius: 10px; background: light-dark(rgba(0, 0, 0, .06), rgba(255, 255, 255, .106)); scroll-margin: 40px 0;
+  --ring: var(--accent); outline: 3px solid transparent; } /* the ring is always there and only gets its color: a new outline or shadow makes WebKit measure the whole grid again, 17 ms with 4,000 photos */
+.card.over:not(.square, .doc) { background: light-dark(rgba(0, 0, 0, .09), rgba(255, 255, 255, .14)); }
+.inactive .card, body:not(:focus-within) .card { --ring: color-mix(in srgb, var(--name) 35%, transparent); }
+.card.square.over { outline-color: light-dark(rgba(0, 0, 0, .1), rgba(255, 255, 255, .17)); }
+.card.sel:not(.doc) { outline-color: var(--ring); }
+.preview { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; border-radius: 10px 10px 0 0; overflow: hidden; }
+.preview img { transition: opacity var(--fast) ease-out; }
+.preview img.new { opacity: 0; } /* on its way; without the class it fades in */
+.preview > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.preview > .app { inset: auto; width: 51px; height: 51px; object-fit: contain; z-index: 1; } /* 41 without the clear edge of an app icon */
+.pictured .preview > .app { left: 10px; top: 10px; width: 36px; height: 36px; }
+.preview:has(.app) > .big, .pictured .big { visibility: hidden; }
+.big { width: 66px; height: 64px; background: light-dark(rgba(0, 0, 0, .22), rgba(255, 255, 255, .2)); }
+.compass { -webkit-mask: var(--compass); } .pin { -webkit-mask: var(--pin); } .people { -webkit-mask: var(--people); }
+.card > .avatar { position: absolute; z-index: 1; right: 9px; top: 9px; font-size: 30px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .88), 0 1px 3px 1px rgba(0, 0, 0, .18); }
+.grid.photos > .card > .avatar { right: 5px; top: 5px; font-size: 24px; }
+.one .card .avatar { display: none; } /* one person is picked: the same face on every photo says nothing, and covers a part of it */
+.card > b, .card > span { flex: none; margin: 0 10px; font-size: 11px; line-height: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card > b { margin-top: 7px; font-weight: 600; }
+.card > b:has(mark) { font-weight: 500; color: var(--dim); }
+.card.also > b:not(:has(mark)) { color: light-dark(rgba(0, 0, 0, .7), rgba(255, 255, 255, .8)); } /* under Similar: as a text there (--even) */
+.card mark { color: var(--name); } /* as bright as the title, and as a found word in a bubble */
+.card > span { display: flex; align-items: center; gap: 4px; min-height: 14px; margin-top: 1px; margin-bottom: 8px; font-size: 10px; color: light-dark(rgba(0, 0, 0, .5), rgba(255, 255, 255, .545)); }
+.card em { min-width: 0; font-style: normal; overflow: hidden; text-overflow: ellipsis; }
+/* A long title takes two lines of about the same length, so that no "4" of a unit stands alone. Messages cuts it after one. Without a picture the sign above it is smaller. */
+.card:not(.doc, .square) > b { white-space: normal; overflow-wrap: anywhere; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.card:not(.doc, .square, .pictured) > b { margin-top: 0; }
+.card:not(.doc, .square, .pictured) .big { transform: scale(.64); }
+.card:not(.doc, .square, .pictured) .preview > .app { width: 40px; height: 40px; }
+.album { flex: none; width: 13px; height: 12px; background: currentColor; -webkit-mask: var(--album); }
+.card.square { aspect-ratio: 1; border-radius: 8px; }
+.square .preview { border-radius: 8px; }
+.square .preview img { box-sizing: border-box; border: .5px solid light-dark(rgba(0, 0, 0, .12), transparent); border-radius: 8px; } /* a white screenshot has an edge in light */
+.card.doc { aspect-ratio: auto; background: none; border-radius: 8px; isolation: isolate; }
+.card.doc:is(.over, .sel)::before { content: ""; position: absolute; z-index: -1; inset: -6px -5px -2px; border-radius: 11px; background: light-dark(rgba(0, 0, 0, .035), rgba(255, 255, 255, .05)); }
+.card.doc.sel::before { border: 3px solid var(--ring); background: none; }
+/* A document is its page, standing at the bottom of a square, with the face on its corner. */
+.doc .preview { flex: none; aspect-ratio: 1; container-type: inline-size; place-items: end center; overflow: visible; border-radius: 8px; }
+.sheet { position: relative; display: grid; }
+/* A page that is only in iCloud, or not here yet. */
+.sheet:not(:has(img)) { width: 76cqi; height: 98cqi; border-radius: 6px; background: light-dark(rgba(0, 0, 0, .06), rgba(255, 255, 255, .106)); }
+.sheet:has(img) { min-width: 50cqi; min-height: 50cqi; place-items: end center; }
+.sheet img { max-width: 100cqi; max-height: 100cqi; border-radius: 6px; }
+@media (prefers-color-scheme: light) { .sheet img { filter: drop-shadow(0 0 .7px rgba(0, 0, 0, .5)) drop-shadow(0 1px 2px rgba(0, 0, 0, .14)); } } /* the edge of a white page; a shadow along the outline leaves the icons as they are */
+.sheet .avatar { position: absolute; right: 5px; top: 5px; font-size: 26px; border-radius: 50%; transition: opacity var(--fast) ease-out; box-shadow: 0 0 0 1px rgba(255, 255, 255, .88), 0 1px 3px 1px rgba(0, 0, 0, .18); }
+.sheet:has(.new) .avatar { opacity: 0; } /* the page is not there yet, and nobody knows where its corner will be */
+.doc > b { margin: 10px -4px 0; font-size: 10px; font-weight: 400; line-height: 13px; text-align: center; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+.doc > span { flex-wrap: wrap; gap: 0 3px; max-height: 14px; margin: 1px -4px 4px; justify-content: center; } /* the size goes when there is no room beside the day */
+.doc > .said { display: block; max-height: 39px; line-height: 13px; text-align: center; white-space: normal; word-break: break-word; } /* found in it: the words around it instead of the date. mac.js cuts them to three lines: WebKit puts the sign of its own cut on top of centered letters */
+/* A place with a picture of the map: the picture fills the card, and its name stands on a blurred bar. */
+.place.pictured .preview { position: absolute; inset: 0; border-radius: 10px; }
+.place.pictured > span { display: none; }
+.place.pictured > b { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 7px 10px; border-radius: 0 0 10px 10px; background: light-dark(rgba(245, 245, 245, .72), rgba(40, 40, 42, .62)); -webkit-backdrop-filter: blur(14px); }
+.away::after { content: ""; position: absolute; inset: 0; background: var(--glyph); -webkit-mask: var(--cloud); }
+/* A film shows how long it is, on a strip that gets darker. One that does not say it has a sign. */
+.film[data-length]:not(.away)::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 25px; background: linear-gradient(transparent, rgba(0, 0, 0, .75)); }
+.film[data-length]:not(.away)::after { content: attr(data-length); position: absolute; z-index: 1; right: 5px; bottom: 3px; font-size: 12px; line-height: 15px; font-weight: 700; color: #fff; }
+.film[data-length=""]:not(.away)::after { right: 7px; bottom: 6px; border: 5px solid transparent; border-left: 9px solid #fff; border-right: 0; }
+
+/* The people and the texts, as the search of Messages shows them: faces, then bubbles. Measured on macOS 27.2. */
+/* As in Messages the whole text stands back, and only the found word is strong, in the same weight. Measured in its own cells: the rest is black at .54 in light, 4.2:1, and white at .6 in the blue bubble. The gray bubble
+   in dark is white at .549 in its code and .6 on a screen, 3.3:1. even: a text without a found word, under Similar. It has to be read as a whole, so it stands between the two. */
+.talk { --bubble: var(--them); --lit: light-dark(rgba(0, 0, 0, .9), #fff); --dimmed: light-dark(rgba(0, 0, 0, .54), rgba(255, 255, 255, .6)); --even: light-dark(rgba(0, 0, 0, .7), rgba(255, 255, 255, .8)); padding: 0 4.5px 0 4px; }
+.inactive .talk { --bubble: var(--them-away); }
+.talk .kind { padding: 6px 0 20.5px; }
+.talk .kind:has(+ .faces) { padding-bottom: 17px; }
+.talk .avatar i { padding-top: 0; font-family: -apple-system, sans-serif; }
+.talk .avatar i:not(.one) { font-size: calc(var(--d) * .45em); }
+.talk mark { padding: 0; background: none; color: var(--lit); }
+.talk .note { padding: 6px 0 16px; }
+/* Links, photos, documents and places below the first texts: one row each. */
+.talk .kind:has(+ .grid) { padding: 6px 0 7px; }
+.talk .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0 0 18px; }
+@media (min-width: 420px) { .talk .card:not(.doc, .square) { aspect-ratio: 1 / .6; } .talk .grid.files { grid-template-columns: repeat(2, minmax(0, 220px)); } }
+.talk .grid.photos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.talk .photos > .card > .avatar { right: 4px; top: 4px; font-size: 20px; }
+.talk .film[data-length]:not(.away)::after { font-size: 11px; }
+.talk .grid .avatar i { font-family: ui-rounded, -apple-system, sans-serif; }
+@media (max-width: 290px) { /* two cards beside each other in a narrow window: a smaller sign, and a face that does not cover it */
+  .card > .avatar, .sheet .avatar, .grid.photos > .card > .avatar { right: 5px; top: 5px; font-size: 20px; }
+  .card:not(.doc, .square, .pictured) .big { width: 30px; height: 30px; transform: none; -webkit-mask-size: auto 26px; }
+  .card:not(.doc, .square, .pictured) .preview > .app { width: 27px; height: 27px; }
+  .pictured .preview > .app { left: 6px; top: 6px; width: 26px; height: 26px; }
+}
+.faces { display: grid; grid-template-columns: repeat(var(--columns, 4), 1fr); margin-right: -.5px; padding-bottom: 12.5px; }
+.person { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; margin: -6px 0 0; padding: 6px 2px; border-radius: 10px; font-size: 10px; line-height: 12px; color: var(--dim); text-align: center; }
+.person .avatar { font-size: min(52px, 25vw - 14px); }
+.person span { max-width: 100%; overflow: hidden; overflow-wrap: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.person mark { color: var(--text); }
+@media (max-width: 290px) { .person span { width: min-content; -webkit-line-clamp: 3; } } /* the family name on a line of its own */
+/* All of them: for its long list Messages takes the rows of the chat list, with faces of 32 (read in ChatKit on macOS 27.2). */
+.talk .kind:has(+ .mates) { padding-bottom: 8px; }
+.mates { padding-bottom: 12.5px; }
+.mate { position: relative; display: grid; grid-template: auto auto / 32px minmax(0, 1fr) auto 10.5px; column-gap: 9px; margin: 0 -6px; padding: 7px 6px; border-radius: 10px; scroll-margin: 6px 0; }
+.mate .avatar { grid-row: 1 / 3; align-self: center; font-size: 32px; }
+.mate b { font-weight: 500; line-height: 16px; color: var(--dim); } /* as under a face and in a text: only the typed letters are bright */
+.mate time { align-self: center; font-size: 10px; color: var(--dim); white-space: nowrap; }
+.mate span { grid-area: 2 / 2 / 3 / 4; font-size: 11px; line-height: 14px; color: var(--dim); }
+.mate b, .mate span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mate mark { color: var(--text); }
+.mate + .mate::before { content: ""; position: absolute; left: 47px; right: 6px; top: 0; height: 1px; background: var(--hairline); }
+.mate.sel::before, .mate.sel + .mate::before { opacity: 0; }
+@media (max-width: 290px) { .mate time { display: none; } .mate b { grid-column: 2 / 4; } }
+.part { content-visibility: auto; margin: 0 -6px; padding: 0 6px; } /* wide enough for the field under a chosen row: a part cuts what stands out of it */
+.hit { position: relative; z-index: 0; display: grid; grid-template-columns: 35px minmax(0, 1fr) 19.5px; align-items: end; padding-bottom: 19.5px; scroll-margin: 12px 0; }
+.hit.mine { --bubble: var(--me-mid); --lit: #fff; --dimmed: rgba(255, 255, 255, .6); --even: rgba(255, 255, 255, .84); padding-bottom: 13.5px; } /* in dark 2:1 as in Messages, and white itself has 2.9:1. In light Messages goes up to a paler blue at the top, where nobody can read it: iFind stops in the middle, see Look.swift */
+.hit.green { --me: var(--sms); --me-mid: var(--sms); --me-top: var(--sms); --dimmed: rgba(255, 255, 255, .72); --even: rgba(255, 255, 255, .92); } /* it went out as SMS or RCS. Messages goes up to a paler green, where white has 1.6:1; this one has 2.2:1. So the rest stands back a little less than there */
+.hit .line { grid-column: 1 / 4; display: flex; gap: 5px; height: 13px; margin-bottom: 5.5px; font-size: 10px; line-height: 13px; color: var(--dim); white-space: nowrap; }
+.line b { flex: none; max-width: 70%; font-weight: 500; }
+.line b, .line span, .line em { overflow: hidden; text-overflow: ellipsis; }
+.line b + span { flex: 1; container-type: inline-size; } /* the group: only where the name leaves it more room than for a letter or two */
+.line em { display: block; font-style: normal; }
+@container (max-width: 36px) { .line em { display: none; } }
+.line time, .line .to { margin-left: auto; }
+.line .to + time { margin-left: 0; }
+.hit .avatar { grid-area: 2 / 1; font-size: 28px; }
+.bubble { position: relative; z-index: 0; grid-area: 2 / 2; justify-self: start; max-width: max(90%, min(100%, 160px)); margin-bottom: 5px; padding: 7px 12px; line-height: 16px; color: var(--dimmed); }
+.bubble:not(:has(mark)) { color: var(--lit); } /* nothing in it was typed, so nothing is less */
+.hit.also .bubble:not(:has(mark)) { color: var(--even); } /* but under Similar it does not shine like a found word */
+.line mark { color: var(--name); }
+.kind small { min-width: 0; margin: 0 auto 0 7px; overflow: hidden; font-size: 11px; color: var(--dim); text-overflow: ellipsis; white-space: nowrap; }
+.kind b:has(+ small), .kind button { flex: none; }
+.kind small + button { margin-left: 10px; }
+.mine .bubble { justify-self: end; }
+/* One person is picked: their name and face in every row say nothing, and neither does the name of a picked group. The rows look as in the chat itself, and the day stays. */
+.one .hit .avatar, .one .hit .line b, .onegroup .hit .line b + span, :is(.one, .onegroup) .hit .to { display: none; }
+.one .hit { grid-template-columns: 0 minmax(0, 1fr) 19.5px; } :is(.one, .onegroup) .hit time { margin-left: auto; }
+.bubble p { max-width: 100%; margin: 0; word-break: break-word; white-space: pre-line; unicode-bidi: plaintext; text-align: start; } /* a list, an address: line by line, as it was written. Hebrew and Arabic begin on the right */
+.bubble:is(.link, .place) p::before { content: ""; display: inline-block; width: 14px; height: 12px; margin-right: 4px; vertical-align: -1.5px; background: currentColor; opacity: .7; -webkit-mask: var(--i-links); }
+.bubble.place p::before { -webkit-mask: var(--i-places); }
+.bubble::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 15px; background: var(--bubble); }
+.mine .bubble::before { transform: scaleX(-1); }
+/* Its outline with the tail, which hangs 5 below the bubble. */
+@supports (clip-path: shape(from 0 0, close)) {
+  .bubble::before { bottom: -5px; border-radius: 0; clip-path: shape(from 15px 0px, hline to calc(100% - 15px), arc to 100% 15px of 15px cw, vline to calc(100% - 20px), arc to calc(100% - 15px) calc(100% - 5px) of 15px cw,
+    hline to 16px, curve to 6.8px calc(100% - .2px) with 15.3px calc(100% - 5px) / 8.6px calc(100% + .3px), curve to 6.3px calc(100% - 1.1px) with 5.7px calc(100% - .2px) / 6.2px calc(100% - .7px),
+    curve to 7.8px calc(100% - 4.8px) with 6.8px calc(100% - 1.8px) / 7.8px calc(100% - 3px), curve to 5.8px calc(100% - 8.2px) with 7.8px calc(100% - 6.3px) / 7px calc(100% - 7.2px),
+    arc to 0px calc(100% - 20px) of 15px cw, vline to 15px, arc to 15px 0px of 15px cw, close); }
+}
+/* Mine are a lighter blue, the higher they stand in the window. */
+@supports (animation-timeline: view()) {
+  .mine .bubble::before { animation: blue linear both; animation-timeline: view(); }
+  @keyframes blue { from { background: var(--me); } 50% { background: var(--me-mid); } to { background: var(--me-top); } }
+}
+.hit::after { grid-area: 2 / 3; }
+.mate::after { grid-area: 1 / 4 / 3 / 5; }
+.hit::after, .mate::after { content: ""; place-self: center end; width: 6px; height: 10px; background: light-dark(rgba(0, 0, 0, .26), color-mix(in srgb, var(--name) 29.4%, transparent));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 10' fill='none' stroke='%23000' stroke-width='1.465' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.35 1.535 5.065 5.25 1.35 8.965'/%3E%3C/svg%3E"); }
+/* What answers the hand, the same in every list: a field under the pointer (over), and one twice as strong on the chosen row (sel). Cards have a ring. A bubble keeps its color. */
+.hit::before { content: ""; position: absolute; z-index: -1; inset: -7px -6px 12.5px; }
+.hit.mine::before { bottom: 6.5px; }
+.row, .hit::before { border-radius: 10px; }
+.row.over, .hit.over::before, .person.over, .mate.over { background: light-dark(rgba(0, 0, 0, .035), rgba(255, 255, 255, .05)); }
+.row.sel, .hit.sel::before, .person.sel, .mate.sel { background: light-dark(rgba(0, 0, 0, .07), rgba(255, 255, 255, .1)); }
+/* In light its field is as gray as a bubble. Messages lays a bubble over what is behind it, so on the field it is darker too. */
+.hit.sel:not(.mine) .bubble::before { background: light-dark(color-mix(in srgb, #000 8%, var(--bubble)), var(--bubble)); }
+.hit.over:not(.mine, .sel) .bubble::before { background: light-dark(color-mix(in srgb, #000 4%, var(--bubble)), var(--bubble)); }
+.hit.sel::after, .mate.sel::after { background: var(--dim); }
+button { transition: opacity var(--fast); }
+button:active, .head button:active, .row .drop:active { opacity: .55; transition: none; } /* at once, and softly back */
+@media (prefers-contrast: more) { .row.sel, .hit.sel::before, .person.sel, .mate.sel { background: light-dark(rgba(0, 0, 0, .16), rgba(255, 255, 255, .22)); } }
+@media (prefers-contrast: more) { .bubble { color: color-mix(in srgb, var(--lit) 88%, transparent); } .person mark, .mate mark, .line mark, .card mark { font-weight: 600; } .bubble mark { font-variation-settings: "GRAD" 600; } .mine .bubble::before { background: var(--me); animation: none; } }
+
+.empty { padding: 60px 20px; text-align: center; font-size: 11px; }
+.empty, .note, #older, #missing, .gate p, .gate li { color: light-dark(var(--preview), var(--dim)); } /* the small words that only iFind has: at least 4.5:1 */
+.empty b { display: block; margin-bottom: 3px; font-size: 15px; color: var(--name); word-break: break-word; }
+.empty button { display: block; margin: 4px auto 0; font-size: 13px; color: var(--accent); }
+.note { padding: 10px 4px; font-size: 11px; }
+#older, #missing { flex: none; padding: 6px 12px 9px; text-align: center; text-wrap: balance; font-size: 11px; } /* below the list, so no row moves when it goes */
+.note.cloud { display: flex; align-items: center; justify-content: center; gap: 5px; }
+.note.locked { padding-bottom: 12px; }
+.note.locked button { margin-left: 5px; color: var(--accent); }
+.locked .away::after { -webkit-mask: var(--lock); }
+.note.cloud i { flex: none; width: 18px; height: 14px; background: var(--glyph); -webkit-mask: var(--cloud); -webkit-mask-size: 15px auto; }
+
+/* No access yet: a calm welcome in the middle, and nothing else beside it. */
+body:has(.gate:not([hidden])) > :not(.gate) { display: none; }
+#gateError { -webkit-user-select: text; } /* the reason that macOS gives: somebody may want to send it to us */
+html.new body > :not(.gate) { visibility: hidden; } /* without access: no empty search field before the welcome */
+@keyframes come { from { opacity: 0; } }
+.gate { animation: come .2s ease-out; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: safe center; padding: 24px 32px; overflow: auto; text-align: center; }
+.gate > div { width: 100%; max-width: 312px; }
+.gate > .app { flex: none; display: inline-block; background: url("/icon/iFind") center / contain no-repeat; width: 92px; height: 92px; margin: -4px 0 8px; }
+.gate h1 { margin: 0 0 8px; font-size: 22px; line-height: 27px; font-weight: 700; letter-spacing: -.3px; text-wrap: balance; }
+.gate .safe { margin: 0 0 26px; text-wrap: balance; }
+.gate .safe i { display: inline-block; width: 11px; height: 13px; margin-right: 6px; vertical-align: -2px; background: currentColor; -webkit-mask: var(--i-lock); -webkit-mask-size: contain; }
+.gate .primary { width: 100%; height: 38px; border-radius: 19px; background: var(--accent); color: #fff; font-size: 14px; font-weight: 600; }
+.gate .other { display: block; margin: 12px auto 0; color: var(--accent); }
+.gate ol { margin: -8px 0 18px; padding-left: 20px; text-align: left; line-height: 1.45; }
+.gate li { margin-bottom: 7px; }
+.gate li b { color: var(--name); }
+.gate details { position: relative; margin-top: 13px; font-size: 12px; }
+.gate summary { display: inline-block; padding: 2px 8px; border-radius: 7px; list-style: none; color: light-dark(var(--preview), var(--dim)); }
+.gate summary::-webkit-details-marker { display: none; }
+.gate details p { position: absolute; top: 100%; left: 0; right: 0; margin: 7px 0 0; line-height: 1.45; text-wrap: pretty; } /* what stands above it does not move */
+@media (max-height: 340px) { .gate > .app { width: 56px; height: 56px; } }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+/* Test stills: web snapshots leave out the sidebar material of the window, so paint a stand-in. */
+html.e2e .gate { animation: none; }
+html.e2e * { transition: none !important; } /* in a window that nobody sees, macOS 26 draws no steps, and they would stay at their first one */
+html.e2e body { background: light-dark(#f7f7f7, #252526); }
+html.e2e.real body { background: var(--side); }

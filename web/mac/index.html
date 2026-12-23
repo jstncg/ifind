@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iFind</title>
+<link rel="stylesheet" href="mac.css">
+<link rel="stylesheet" href="ask.css">
+<style id="faces"></style>
+</head>
+<body>
+<header class="bar">
+  <i class="magnifier" aria-hidden="true"></i>
+  <div class="field">
+    <span id="pills"></span>
+    <input id="q" role="combobox" aria-expanded="true" aria-controls="list" aria-autocomplete="list" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Search your messages">
+  </div>
+  <button class="clear" aria-label="Clear the search" tabindex="-1" hidden></button>
+  <span class="keys" title="Press Option and Command together to search">⌥⌘</span>
+</header>
+<nav id="chips" class="chips" aria-label="Filters"></nav>
+<nav id="where" class="where" aria-label="Chats" hidden></nav>
+<main id="list" class="list" role="listbox" aria-label="Results"></main>
+<div id="older" hidden>Reading your messages…</div>
+<div id="missing" role="status" hidden>iFind cannot read some of your messages. Search for them in Messages.</div>
+
+<!-- One of these, as Access.way in mac/Access.swift says: one thing to do, one button. The rest stands behind "Why?". What comes after the click stands on small notes, right where it happens (mac/Hint.swift). -->
+<section class="gate" id="gate" hidden>
+  <i class="app" aria-hidden="true"></i>
+  <div data-way="switch"> <!-- up to macOS 27.2 -->
+    <h1>Let iFind search your&nbsp;texts</h1>
+    <p class="safe"><i></i>Search never leaves your Mac.</p>
+    <button class="primary" data-act="settings">Open Settings</button>
+    <details><summary>Why?</summary><p>macOS keeps your texts locked until you let an app read them. The list for that is called Full Disk Access, but iFind reads only Messages and Contacts. You can drag iFind into it, or click + below it.</p></details>
+  </div>
+  <div data-way="folder"> <!-- from macOS 27.3 -->
+    <h1>Let iFind search your&nbsp;texts</h1>
+    <p class="safe"><i></i>Search never leaves your Mac.</p>
+    <button class="primary" data-act="folder">Choose Folder</button>
+    <details><summary>Why?</summary><p>macOS keeps your texts locked until you let an app read them. iFind asks for the folder with your texts, and not for your whole disk.</p></details>
+  </div>
+  <div data-way="settings"> <!-- from macOS 27.3, when that did not help -->
+    <h1>macOS still locks your&nbsp;texts</h1>
+    <p class="safe">Allow the same folder in System Settings, and macOS remembers it.</p>
+    <ol>
+      <li>Click <b>+</b>, pick <b>iFind</b> in Applications, and click <b>Add</b>.</li>
+      <li>Click <b>+</b> again, choose <b>Messages</b> in the Library folder, and click <b>Continue</b>.</li>
+      <li>Click <b>Allow</b> and type your password.</li>
+    </ol>
+    <button class="primary" data-act="settings">Open Settings</button>
+    <button class="other" data-act="folder">Choose Folder Again</button>
+  </div>
+  <div data-way="home"> <!-- it runs from the disk image, and may not write into Applications -->
+    <h1>Put iFind into Applications</h1>
+    <p class="safe">Drag it onto the folder Applications, and open it from there.</p>
+  </div>
+  <div data-way="wait"> <!-- iFind may read them, and the Mac has just started -->
+    <h1>One moment</h1>
+    <p class="safe">After a restart, macOS can take a minute or two to open your texts. iFind goes on by itself.</p>
+  </div>
+  <div data-way="none"> <!-- Messages has no text on this Mac -->
+    <h1>No texts on this Mac&nbsp;yet</h1>
+    <p class="safe">Open Messages and sign in. Your texts then appear here by themselves.</p>
+  </div>
+  <div data-way="error"> <!-- iFind may read the database, and it is damaged -->
+    <h1>iFind cannot read your&nbsp;texts</h1>
+    <p class="safe">It tries again every few seconds. If this page stays, restart your Mac.</p>
+    <p class="safe" id="gateError"></p>
+  </div>
+</section>
+
+<script type="module" src="mac.js"></script>
+</body>
+</html>
