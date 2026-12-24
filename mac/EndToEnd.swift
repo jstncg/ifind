@@ -52,11 +52,17 @@ struct E2E {
                 guard ChatDB.env["IFIND_CHAT_DB"] != nil else { print("e2e: sql step needs a fixture"); exit(2) }
                 let p = Process()
                 p.executableURL = URL(fileURLWithPath: "/usr/bin/sqlite3")
-                p.arguments = ["-cmd", ".timeout 5000", ChatDB.messagesPath, sql] // iFind may be reading at this moment, and the test would lose the text
-                try? p.run()
-                p.waitUntilExit()
+                let why = Pipe(); p.standardError = why
+                // iFind may be reading at this moment, and on a very busy Mac that takes more than five seconds. Some versions of sqlite3 (3.52, 3.53) go on after a write that failed, so only the first text was missing, and nobody heard of it.
+                p.arguments = ["-cmd", ".timeout 60000", ChatDB.messagesPath, sql]
+                let code = await withCheckedContinuation { (end: CheckedContinuation<Int32, Never>) in // the main thread goes on meanwhile: who reads the texts may need it before the file is free
+                    p.terminationHandler = { end.resume(returning: $0.terminationStatus) }
+                    do { try p.run() } catch { end.resume(returning: -1) }
+                }
+                guard code == 0 else { print("FAIL  a step could not write its texts: \(String(decoding: why.fileHandleForReading.availableData, as: UTF8.self).prefix(300)) in \(sql.suffix(300))"); exit(2) }
             }
             if let hand = step["hand"] as? String { Ask.shared.hand(hand) } // in the password field of Ask: "paste", "return" or "escape"
+            if step["browse"] != nil { let limit = Date().addingTimeInterval(10 * E2E.patience); while Outside.last == nil, Date() < limit { try? await Task.sleep(nanoseconds: 100_000_000) } } // the program that signs in still starts
             if let more = step["browse"] as? String, let page = Outside.last { // the browser of the reader, who says yes there. more: what the made-up OpenAI plays
                 let p = Process()
                 p.executableURL = URL(fileURLWithPath: "/usr/bin/curl")

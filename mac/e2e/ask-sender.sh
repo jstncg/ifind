@@ -83,10 +83,14 @@ ok("the key stands in the one right head", all(x["key"] for x in n.values()), n)
 ok("its head tells no more of this Mac than it must", all(x["head"]["user-agent"] == "iFind" and x["head"]["accept-language"] == "en" and "cookie" not in x["head"] for x in n.values()), {w: x["head"] for w, x in n.items()})
 big = "\n".join(json.dumps([i, "Dana", "Dec 1", "é👍 word " * 40], ensure_ascii=False) for i in range(5000)); r = every(prompt=big)
 ok(f"5,000 texts with {len(big.encode()):,} bytes arrive whole", all(json.loads(x.words or '{"answer":""}')["answer"] == f"{len(big)} letters, {hashlib.sha256(big.encode()).hexdigest()}" for x in r.values()), lines(r))
-r = {w: ask(w, "slow") for w in NAME}; time.sleep(0.5); ps = subprocess.run(["ps", "-axwwE", "-o", "command="], capture_output=True, text=True).stdout; r = {w: x.end() for w, x in r.items()}
+r = {w: ask(w, "slow") for w in NAME}; ps, there, until = set(), set(), time.time() + 5 # looks until it has seen each of them: on a busy Mac the first ones end before the last one starts
+while len(there) < len(NAME) and time.time() < until:
+    time.sleep(0.1); ps |= {l for l in subprocess.run(["ps", "-axwwE", "-o", "pid=,command="], capture_output=True, text=True).stdout.splitlines() if W + "/tests" in l}
+    there = {l.split()[0] for l in ps if l.split()[1] == W + "/tests"}
+r = {w: x.end() for w, x in r.items()}
 pieces = {w: [t for t, l in x.seen if l.startswith("more ")] for w, x in r.items()}
 ok("each piece goes on as soon as it comes", all(len(p) >= 6 and p[-1] - p[0] > 0.5 and max(b - a for a, b in zip(p, p[1:])) < 0.5 for p in pieces.values()), pieces)
-ps = [l for l in ps.splitlines() if W + "/tests" in l]; ok("the key and the tokens stand in no argument and no surrounding of the program", len(ps) >= 9 and not any(KEY in l for l in ps), len(ps))
+ok("the key and the tokens stand in no argument and no surrounding of the program", len(there) == len(NAME) and not any(KEY in l for l in ps), (len(there), [l for l in ps if KEY in l]))
 
 # ---------- the models, and the check of a key ----------
 before = len(notes()); r = lists(); got = {w: [m["name"] for m in json.loads(x.lines[0][7:])] if x.lines[0].startswith("models ") else x.lines for w, x in r.items()}; news = notes()[before:]

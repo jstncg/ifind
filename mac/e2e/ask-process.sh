@@ -45,10 +45,10 @@ if which == "key": all = [*begin,
 if which == "key": all += [js("window.__askTest.ask('made-up-key-7391-pasted-in-the-wrong-place')"), {"sleep": 0.3}, {"expect": f"document.querySelector('#q').value === '' && !!document.querySelector('#ask .slot') && !{page}.includes('pasted')", "name": "a key that somebody pastes as a question is no question: its field opens", "detail": page}]
 if which == "planted": all = [*begin, *key(), *wait("!!document.querySelector('#ask .by')", "connected"), {"hand": "plant"}, ask("when is dinner at rosa"),
     *wait(f"window.__askTest.done() && {page}.includes('The key is no longer in the keychain')", "a key that another program put into its place is not taken")]
-if which == "renew": all = [*begin, *click("plan"), {"sleep": 1.0}, {"browse": "&play=is-hurry"}, *wait(f"{page}.startsWith('Connected')", "signed in with tokens that last a second", 15),
+if which == "renew": all = [*begin, *click("plan"), {"browse": "&play=is-hurry"}, *wait(f"{page}.startsWith('Connected')", "signed in with tokens that last a second", 15),
     ask("when is dinner at rosa"), {"sleep": 0.7}, ask("where is dinner at rosa"), *wait("window.__askTest.done() && window.__askTest.now().question.startsWith('where') && window.__askTest.now().docs.length > 0", "a new question while the first one still renews them: it waits, and is answered", 15)]
 if which == "plan": all = [*begin,
-    *click("plan"), {"expect": f"{page}.includes('Sign in with your browser')", "name": "the browser asks the reader", "detail": page}, {"sleep": 1.0}, {"browse": ""},
+    *click("plan"), {"expect": f"{page}.includes('Sign in with your browser')", "name": "the browser asks the reader", "detail": page}, {"browse": ""},
     *wait(f"{page}.startsWith('ConnectedYour questions use your ChatGPT plan.')", "the sign-in with a plan: connected, and it says that the plan is used", 15), {"shot": "6-connected"},
     {"expect": "document.querySelectorAll('#ask .tries button').length > 0 && document.activeElement === document.querySelector('#q') && window.__heard.filter(([k]) => k === 'back').length === 1", "name": "nothing to press away: questions to try, and the field has the keyboard", "detail": page},
     {"expect": "window.__heard.filter(([k]) => k === 'connected').map(([, how]) => how.ok).join() === 'true'", "name": "and no word of a failure on the way", "detail": "JSON.stringify(window.__heard)"},

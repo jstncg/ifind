@@ -41,7 +41,8 @@ jobs:
         env:
           IFIND_PATIENCE: 5 # some of these Macs are twice as slow as others: a wait in a check may take five times as long here. It ends as soon as what it waits for is there
         run: |
-          AT_ONCE=6 bash mac/e2e/run.sh e2e-out/check mac/build/tests/iFind.app || true
+          # With six at a time 40 programs waited for its 3 cores, and a text of a check came too late.
+          AT_ONCE=4 bash mac/e2e/run.sh e2e-out/check mac/build/tests/iFind.app || true
           python3 - <<'PY'
           import glob, json, re, sys
           # This Mac is a virtual one. There macOS cannot read the text in a photo, and does not end a page that hangs, so these five fail here and pass on a real Mac.

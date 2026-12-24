@@ -53,7 +53,7 @@ iFind puts nothing of your texts anywhere else, also not into settings, caches o
 **To remove iFind:**
 
 1. In Ask, click **Remove** or **Sign Out**. In the menu of iFind, turn off **Open at Login**, and quit it.
-2. Take its permission away in Terminal: `tccutil reset All co.ryulabs.ifind`. macOS keeps it for an app that is gone. From macOS 27.3 on, it does not take back the Messages folder that you allowed (see below).
+2. Take its permission away in Terminal: `tccutil reset All co.ryulabs.ifind`. macOS keeps it for an app that is gone. From macOS 27.3 on, it does not take back a folder that you picked in the window of iFind (see below).
 3. Do the rest in Finder, because macOS does not let Terminal delete the folder with your data. `~/Library` is hidden there: click **Go**, then **Go to Folder**. Delete the app, that folder in `~/Library/Group Containers`, and the empty one with the same name in `~/Library/Application Scripts`.
 4. Delete what has `co.ryulabs.ifind` in its name in `Preferences`, `Caches`, `HTTPStorages` and `WebKit`, all in `~/Library`. If you built it yourself, look in `Application Support` too.
 5. Empty the Trash. Until then, all of it is still on your Mac.
@@ -61,13 +61,13 @@ iFind puts nothing of your texts anywhere else, also not into settings, caches o
 Two things stay, both in macOS:
 
 - The name iFind, switched off, in the list of what opens at login.
-- From macOS 27.3 on, your yes to the Messages folder. I found nothing that takes it back: not the command of step 2, not a restart, and iFind does not stand in **Files & Folders** in System Settings. An app that is gone reads nothing. But an iFind that comes back to this Mac can read your texts at once, without asking.
+- From macOS 27.3 on, your yes to the Messages folder, and to the one with its photos and files, when you picked them in the window of iFind. I found nothing that takes it back: not the command of step 2, not a restart, and not **Files & Folders** in System Settings. iFind does not stand there, and when you add it and turn it off, it still reads. An app that is gone reads nothing. But an iFind that comes back to this Mac can read your texts at once, without asking. If you never picked a folder there and only added iFind by hand in **Files & Folders**, step 2 takes it back.
 
 ## What is not closed
 
 I know of these, and I have no good answer to them yet:
 
 - **Files from strangers are read in the program that may read your texts.** A broken photo or PDF that takes over iFind could read all of them. A separate program without the permission would be safer. Only the helpers above work that way today.
-- **An old version of iFind has the same permission as the new one.** macOS knows an app by its signature, not by its age. If a hole is found in a version that I signed, a program on your Mac could bring that old version along and use it. The new version cannot stop that. From macOS 27.3 on, this stays so after you remove iFind, because macOS keeps the folder that you allowed.
+- **An old version of iFind has the same permission as the new one.** macOS knows an app by its signature, not by its age. If a hole is found in a version that I signed, a program on your Mac could bring that old version along and use it. The new version cannot stop that. From macOS 27.3 on, this stays so after you remove iFind, because macOS keeps the folders that you picked.
 - **Whoever can use my signing key can make a program that macOS takes for iFind.** The key lies on one Mac, not on GitHub. With my website or my GitHub account as well, somebody could send you that program as an update. The same is true for your own certificate, when you build iFind with it: a program on your Mac that may use it can sign itself as iFind.
 - **Rules guess which texts hold a secret.** Ask keeps a text back when it seems to have a code, a password, a card number or a key in it. A secret in unusual words, or a code in the name of a contact, can slip through.
