@@ -8,7 +8,7 @@ A free Mac app that sits beside Messages. Type a word, click a text, and Message
 
 You can also ask a question. Ask is off until you connect an AI company, and then it sends that company the texts it needs.
 
-**The download comes soon.** Until then you can [build it yourself](#build-it) with one line, on a Mac with Apple silicon and macOS 26 or newer.
+**[Download for Mac](https://github.com/jstncg/ifind/releases/latest/download/iFind.dmg)** (Apple silicon, macOS 26 or newer), or [build it yourself](#build-it) with one line. More at [getifind.app](https://getifind.app).
 
 ## What it finds
 
@@ -72,8 +72,9 @@ You do not have to believe me. After the build, in the folder `ifind`:
 | `bash scripts/check.sh` | All checks that are in this repository, on made-up chats |
 | [`mac/sender.swift`](mac/sender.swift) | The program that sends, in one file |
 | [`mac/ChatDB.swift`](mac/ChatDB.swift) | The code that reads your texts. It opens the database read-only |
+| `bash scripts/same.sh` | The download is this code: it builds the app and compares every file. Without Xcode, compare it with the app that GitHub built, `iFind-built-by-GitHub.zip` in the same release |
 
-The download will be signed by my company, Ryu Labs, Inc., and notarized by Apple. GitHub builds the same code beside it, and [`scripts/same.sh`](scripts/same.sh) compares the two, file by file.
+The download is signed by my company, Ryu Labs, Inc., and notarized by Apple.
 
 ## How it works
 
